@@ -17,6 +17,8 @@
  *   GET  /settings         settings page (public/settings.html)
  *   GET  /api/event-colors Google per-event colors status (settings page)
  *   GET  /api/scene        sun/moon position + moon phase for the sky scene
+ *   POST /api/kiosk/heartbeat  the Pi's dashboard page checking in (every minute)
+ *   GET  /api/kiosk/heartbeat  { lastSeen, ageSeconds } – used by deploy/pi-kiosk.sh
  *   GET  /api/health       simple status check
  *
  * Run directly (`node server/index.js`) to start the server. Tests import
@@ -150,6 +152,23 @@ function createApp({ getConfig, setConfig, calendar, weather, todos }) {
     calendar.refreshAll?.();
     weather.onConfigChange?.();
     res.json(toSettings(saved));
+  });
+
+  // ----- Kiosk watchdog -----
+  // The dashboard opened by the Pi (URL with ?kiosk=1) checks in every minute.
+  // deploy/pi-kiosk.sh restarts Chromium if the server is up but the page has
+  // stopped checking in (e.g. a white screen after Chromium's network service
+  // crashed). Kept in memory only; a server restart simply starts fresh.
+  let kioskSeen = null;
+  app.post('/api/kiosk/heartbeat', (req, res) => {
+    kioskSeen = new Date();
+    res.status(204).end();
+  });
+  app.get('/api/kiosk/heartbeat', (req, res) => {
+    res.json({
+      lastSeen: kioskSeen ? kioskSeen.toISOString() : null,
+      ageSeconds: kioskSeen ? Math.round((Date.now() - kioskSeen) / 1000) : null,
+    });
   });
 
   app.get('/api/health', (req, res) => res.json({ ok: true, time: new Date().toISOString() }));

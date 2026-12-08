@@ -188,3 +188,12 @@ test('API: form-encoded (cross-site style) posts are rejected', async (t) => {
   });
   assert.equal(res.status, 400);
 });
+
+test('API: kiosk heartbeat (watchdog for the Pi)', async (t) => {
+  const { call } = await startApi(t);
+  assert.deepEqual((await call('GET', '/api/kiosk/heartbeat')).body, { lastSeen: null, ageSeconds: null });
+  assert.equal((await call('POST', '/api/kiosk/heartbeat')).status, 204);
+  const r = await call('GET', '/api/kiosk/heartbeat');
+  assert.ok(r.body.lastSeen);
+  assert.ok(r.body.ageSeconds >= 0 && r.body.ageSeconds < 5);
+});

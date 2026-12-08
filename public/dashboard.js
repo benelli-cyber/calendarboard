@@ -591,3 +591,12 @@ setInterval(loadWeather, WEATHER_POLL_MS);
 
 loadTodos();
 setInterval(loadTodos, TODO_POLL_MS);
+
+// Kiosk watchdog: the Pi opens the dashboard with ?kiosk=1. Checking in every
+// minute lets deploy/pi-kiosk.sh notice a stuck (e.g. white) screen and
+// restart Chromium. Other browsers (phones, computers) don't check in.
+if (new URLSearchParams(location.search).has('kiosk')) {
+  const heartbeat = () => fetch('/api/kiosk/heartbeat', { method: 'POST' }).catch(() => {});
+  heartbeat();
+  setInterval(heartbeat, 60 * 1000);
+}

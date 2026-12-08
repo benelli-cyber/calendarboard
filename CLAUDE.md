@@ -104,6 +104,12 @@ Top to bottom:
 - Night dimming on a schedule (`display.dimEnabled`, `dimStart`, `dimEnd`, `dimLevel`; off by default; may cross midnight): a single black overlay, set on the settings page
 - If the server can't be reached for 5+ minutes, a small amber note in the bottom-left margin says since when
 
+## Pi kiosk robustness (`deploy/pi-kiosk.sh`)
+- Waits for the desktop (display, window manager, rotation) and for the server before starting Chromium
+- Starts Chromium with `--password-store=basic`: after a power cut the locked desktop keyring left Chromium's network service crashing → white screen (seen Dec 7, 2026; DAKboard had the same symptom)
+- Watchdog: opens `/?kiosk=1`; that page POSTs `/api/kiosk/heartbeat` every minute. If Chromium has run 3+ min, the server is up, and the page hasn't checked in for 3+ min, the script kills Chromium and exits so the systemd user service restarts it. Never restarts while the server is down. Thresholds: `KIOSK_GRACE`, `KIOSK_STALE`, `KIOSK_CHECK`
+- After changing the script, the user must re-paste it on the Pi (it is not deployed by `git pull` on the LXC)
+
 ## Configuration (`config.json`, never committed)
 ```json
 {

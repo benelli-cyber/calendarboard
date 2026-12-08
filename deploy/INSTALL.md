@@ -195,6 +195,9 @@ full-screen (press Alt+F4 to close it):
 
 The launcher waits until the server answers before opening Chromium, so after a
 power cut the Pi never gets stuck on an error page if it boots before the LXC.
+It also keeps watch: if the dashboard page stops checking in with the server
+(a stuck or white screen) while the server is up, it restarts Chromium by
+itself within about 4 minutes.
 
 ### 2.2 Start it automatically (replace DAKboard)
 
